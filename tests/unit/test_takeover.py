@@ -175,6 +175,32 @@ def test_hook_fills_only_an_empty_message(repo, tmp_path):
     assert git(repo, "log", "-1", "--format=%B").stdout.strip() == "Mine"
 
 
+@pytest.mark.parametrize(
+    ("key", "value"),
+    [
+        ("color.ui", "always"),
+        ("diff.external", "echo external diff"),
+        ("diff.test.textconv", "sed s/hello/converted/"),
+    ],
+)
+def test_hook_sends_plain_cached_diff(repo, tmp_path, key, value):
+    fake = tmp_path / "fake-distill"
+    fake.write_text('#!/bin/sh\ncat > "$0.in"\necho "Add hello"\n')
+    fake.chmod(0o755)
+    takeover.install_hook(str(fake))
+
+    git(repo, "config", key, value)
+    (repo / ".gitattributes").write_text("*.txt diff=test\n")
+    (repo / "a.txt").write_text("hello\n")
+    git(repo, "add", "a.txt")
+    git(repo, "commit", "-q", env={**os.environ, "GIT_EDITOR": "true"})
+
+    sent = (tmp_path / "fake-distill.in").read_text()
+    assert "\x1b" not in sent
+    assert "a.txt | 1 +" in sent
+    assert "\n+hello\n" in sent
+
+
 def test_hook_uses_the_distill_home_it_was_installed_with(repo, tmp_path, monkeypatch):
     fake = tmp_path / "fake-distill"
     fake.write_text('#!/bin/sh\necho "home=$DISTILL_HOME"\n')

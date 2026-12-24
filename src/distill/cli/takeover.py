@@ -19,8 +19,8 @@ MARK = "# added by distill"
 HOOK = """#!/bin/sh
 {mark}: fills in an empty commit message from the local model
 [ -z "$2" ] || exit 0  # -m, -F, merge, amend...: leave it alone
-msg=$({{ printf 'Write a commit message for this diff:\\n\\n'; git diff --cached --stat; echo
-       git diff --cached; }} | DISTILL_HOME={home} {exe} run commit-message 2>/dev/null) || exit 0
+msg=$({{ printf 'Write a commit message for this diff:\\n\\n'; git diff --cached --no-color --no-ext-diff --no-textconv --stat; echo
+       git diff --cached --no-color --no-ext-diff --no-textconv; }} | DISTILL_HOME={home} {exe} run commit-message 2>/dev/null) || exit 0
 [ -n "$msg" ] || exit 0
 # mv only replaces the message once the new one is fully written
 {{ printf '%s\\n' "$msg" && cat "$1"; }} > "$1.distill" 2>/dev/null && mv "$1.distill" "$1" 2>/dev/null ||
