@@ -66,11 +66,15 @@ def install(port: int) -> Path:
     return _load(LABEL, ["proxy", "--port", str(port)], "proxy.log", RunAtLoad=True, KeepAlive=True)
 
 
-def _systemd_path() -> Path:
+def _config_dir() -> Path:
     config_dir = Path(os.environ.get("XDG_CONFIG_HOME", ""))
     if not config_dir.is_absolute():
         config_dir = Path.home() / ".config"
-    return config_dir / "systemd/user" / SYSTEMD_UNIT
+    return config_dir
+
+
+def _systemd_path() -> Path:
+    return _config_dir() / "systemd/user" / SYSTEMD_UNIT
 
 
 def _unit_argument(value: str) -> str:
@@ -187,7 +191,15 @@ def uninstall(label: str = LABEL) -> None:
 
 def profile() -> Path:
     sh = os.path.basename(os.environ.get("SHELL", "zsh"))
+    if sh == "fish":
+        return _config_dir() / "fish/config.fish"
     return Path.home() / (".bashrc" if sh == "bash" else ".zshrc")
+
+
+def profiles_to_clean() -> list[Path]:
+    p = profile()
+    # Older versions put the fish setting in .zshrc.
+    return [p, Path.home() / ".zshrc"] if p.name == "config.fish" else [p]
 
 
 def add_env(p: Path, port: int) -> bool:
