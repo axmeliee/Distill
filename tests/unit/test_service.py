@@ -41,6 +41,20 @@ def test_profile_add_remove(tmp_path):
     assert not service.remove_env(p)
 
 
+def test_profile_preserves_user_lines_with_marker(tmp_path):
+    p = tmp_path / ".zshrc"
+    user = (
+        "alias find-distill=\"grep '# added by distill' ~/.zshrc\"\n"
+        "export ANTHROPIC_BASE_URL=https://gateway.example  # added by distill previously\n"
+    )
+    p.write_text(user)
+    assert not service.remove_env(p)
+    assert service.add_env(p, 7777)
+    assert service.add_env(p, 8888)
+    assert service.remove_env(p)
+    assert p.read_text() == user
+
+
 def test_codex_new_file(tmp_path):
     p = tmp_path / "config.toml"
     assert service.set_codex(p, 7777) is None

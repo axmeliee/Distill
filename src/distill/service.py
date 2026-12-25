@@ -207,12 +207,18 @@ def add_env(p: Path, port: int) -> bool:
     line = f"export ANTHROPIC_BASE_URL=http://localhost:{port}  {MARK}"
 
     def fn(text):
-        if line in (text or ""):
+        if line in (text or "").splitlines():
             return None
-        text = strip_marked(text or "")
+        text = _strip_env(text or "")
         return text + ("" if not text or text.endswith("\n") else "\n") + line + "\n"
 
     return _rewrite(p, fn)
+
+
+def _strip_env(text: str) -> str:
+    # A user comment or alias can also contain MARK.
+    assignment = re.compile(rf"export ANTHROPIC_BASE_URL=http://localhost:[0-9]+  {re.escape(MARK)}")
+    return "".join(ln for ln in text.splitlines(keepends=True) if not assignment.fullmatch(ln.rstrip("\r\n")))
 
 
 def strip_marked(text: str) -> str:
@@ -220,7 +226,7 @@ def strip_marked(text: str) -> str:
 
 
 def remove_env(p: Path) -> bool:
-    return _rewrite(p, lambda text: None if text is None else strip_marked(text))
+    return _rewrite(p, lambda text: None if text is None else _strip_env(text))
 
 
 # claude code: env in ~/.claude/settings.json, which every Claude Code reads
