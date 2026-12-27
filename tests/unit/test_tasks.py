@@ -365,6 +365,18 @@ def test_rename_rules(db):
     assert set(names(db).values()) == {"tests-for-f", "other"}
 
 
+def test_rename_rejects_trailing_newline(db):
+    cid = add(db, anth("Write unit tests for f"))
+    tasks.group(db, 0.15, fake_embed)
+
+    with pytest.raises(ValueError, match="names are lowercase letters, digits and dashes"):
+        tasks.rename(db, "unit-test", "demo\n")
+    assert names(db) == {cid: "unit-test"}
+
+    tasks.rename(db, "unit-test", "demo-2")
+    assert names(db) == {cid: "demo-2"}
+
+
 @pytest.mark.parametrize("name", ["missing", "demo[red]", "demo[/red]"])
 @pytest.mark.parametrize("command", ["eval", "train", "approve", "tasks rename"])
 def test_missing_task_name_printed_literally(tmp_path, monkeypatch, command, name):

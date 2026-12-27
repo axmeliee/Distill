@@ -244,7 +244,7 @@ def teacher(db: sqlite3.Connection, tid: int) -> str:
 
 
 def rename(db: sqlite3.Connection, old: str, new: str) -> None:
-    if not NAME.match(new):
+    if not NAME.fullmatch(new):
         raise ValueError("names are lowercase letters, digits and dashes")
     if old == OTHER:
         raise ValueError(f"can't rename {OTHER!r}")
