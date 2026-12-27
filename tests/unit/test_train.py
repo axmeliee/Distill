@@ -1,5 +1,6 @@
 import json
 import sqlite3
+from unittest.mock import Mock
 
 import pytest
 from typer.testing import CliRunner
@@ -319,6 +320,24 @@ def test_due_ignores_power_when_rule_off(env, monkeypatch):
     cfg.train_schedule, cfg.train_when = "nightly", "always"
     monkeypatch.setattr(sched, "on_ac", lambda: False)
     assert sched.due(db, cfg)[0]
+
+
+@pytest.mark.parametrize("args", [[], [""], ["--force", ""]])
+def test_cli_train_distinguishes_empty_task_from_no_task(env, monkeypatch, args):
+    eligible = Mock(return_value=[{"id": 7}, {"id": 9}])
+    run = Mock(return_value=None)
+    monkeypatch.setattr(train, "trainable", eligible)
+    monkeypatch.setattr(train, "run", run)
+
+    r = CliRunner().invoke(app, ["train", *args])
+    if not args:
+        assert r.exit_code == 0
+        eligible.assert_called_once()
+        assert [c.args[2] for c in run.call_args_list] == [7, 9]
+    else:
+        assert r.exit_code == 2 and "no task named ''" in r.output
+        eligible.assert_not_called()
+        run.assert_not_called()
 
 
 def test_cli_train_rejects_unknown_and_other(env):

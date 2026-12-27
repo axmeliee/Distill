@@ -58,7 +58,7 @@ def _train(cfg, task, force, auto) -> None:
                         print(f"eval failed for task {tid}: {e}")
             return
         tasks.group(db, cfg.holdout_fraction)
-        if task:
+        if task is not None:
             row = db.execute("select id, key from tasks where name = ?", (task,)).fetchone()
             if not row:
                 out.print(Text(f"no task named {task!r}; see `distill status`", style="red"))
