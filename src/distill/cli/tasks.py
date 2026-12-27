@@ -135,7 +135,7 @@ def rename(old: str, new: str) -> None:
     try:
         tasks.rename(db, old, new)
     except ValueError as e:
-        out.print(f"[red]{e}[/red]")
+        out.print(Text(str(e), style="red"))
         raise typer.Exit(2) from None
     finally:
         db.close()

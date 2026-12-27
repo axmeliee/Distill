@@ -3,6 +3,7 @@ import fcntl
 
 import typer
 from rich.console import Console
+from rich.text import Text
 
 from distill import config, evals, sched, store, tasks, train
 from distill.cli.tube import busy
@@ -60,7 +61,7 @@ def _train(cfg, task, force, auto) -> None:
         if task:
             row = db.execute("select id, key from tasks where name = ?", (task,)).fetchone()
             if not row:
-                out.print(f"[red]no task named {task!r}; see `distill status`[/red]")
+                out.print(Text(f"no task named {task!r}; see `distill status`", style="red"))
                 raise typer.Exit(2)
             if row["key"] == "complex":
                 out.print("[red]'other' is multi-step agent work and is never trained[/red]")

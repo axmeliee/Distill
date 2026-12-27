@@ -9,6 +9,7 @@ from pathlib import Path
 
 import typer
 from rich.console import Console
+from rich.text import Text
 
 from distill import config, evals, models, store, tasks, train
 from distill.cli.tube import busy
@@ -36,7 +37,7 @@ def _task(db, name: str):
         (name, f"builtin:{name}", name),
     ).fetchone()
     if not row:
-        out.print(f"[red]no task named {name!r}; see `distill status`[/red]")
+        out.print(Text(f"no task named {name!r}; see `distill status`", style="red"))
         raise typer.Exit(2)
     return row
 

@@ -53,7 +53,7 @@ def cmd(
     try:
         row = db.execute("select id from tasks where name = ?", (task,)).fetchone()
         if not row:
-            out.print(f"[red]no task named {task!r}; see `distill status`[/red]")
+            out.print(Text(f"no task named {task!r}; see `distill status`", style="red"))
             raise typer.Exit(2)
         tid = row["id"]
         if rerun or evals.needs_eval(db, tid):

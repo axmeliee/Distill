@@ -365,6 +365,24 @@ def test_rename_rules(db):
     assert set(names(db).values()) == {"tests-for-f", "other"}
 
 
+@pytest.mark.parametrize("name", ["missing", "demo[red]", "demo[/red]"])
+@pytest.mark.parametrize("command", ["eval", "train", "approve", "tasks rename"])
+def test_missing_task_name_printed_literally(tmp_path, monkeypatch, command, name):
+    monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
+    config.save(config.Config())
+    args = [*command.split(), name]
+    message = f"no task named {name!r}"
+    if command == "tasks rename":
+        args.append("demo")
+    else:
+        message += "; see `distill status`"
+
+    result = CliRunner().invoke(app, args)
+    assert result.exit_code == 2, result.exception
+    expected = ("", message + "\n") if command == "approve" else (message + "\n", "")
+    assert (result.stdout, result.stderr) == expected
+
+
 @pytest.mark.parametrize("sample", ["use items[index]", "print [/bold]"])
 def test_status_literal_cluster_example(tmp_path, monkeypatch, sample):
     monkeypatch.setenv("DISTILL_HOME", str(tmp_path))
