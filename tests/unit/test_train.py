@@ -413,16 +413,26 @@ def test_train_command_removes_leftover_training_sets(env):
         {"content": [{"type": "text", "text": "fix: half"}], "stop_reason": "pause_turn"},
         {"choices": [{"message": {"content": "fix: half"}, "finish_reason": "length"}]},
         {"output_text": "fix: half", "status": "incomplete"},
+        {"output_text": "fix: half", "status": "failed"},
+        {"output_text": "fix: half", "status": "queued"},
+        {"output_text": "fix: half", "status": "in_progress"},
+        {"output_text": "fix: half", "status": "cancelled"},
     ],
 )
-def test_unfinished_answers_are_not_examples(env, resp):
-    db, cfg = env
-    req = {"model": "m", "messages": [{"role": "user", "content": "Write a commit message for x"}]}
-    for _ in range(20):
-        store.add(db, {"source": "t", "request": req, "response": resp})
-    tasks.group(db, cfg.holdout_fraction)
+@pytest.mark.parametrize("split,frac", [("train", 0.0), ("holdout", 1.0)])
+def test_unfinished_answers_are_not_examples(env, resp, split, frac):
+    db, _ = env
+    for label, response in (
+        ("partial", resp),
+        ("completed", {"output_text": "fix: done", "status": "completed"}),
+        ("no status", {"output_text": "fix: other"}),
+    ):
+        text = f"Write a commit message for {label}"
+        req = {"model": "m", "messages": [{"role": "user", "content": text}]}
+        store.add(db, {"source": "t", "request": req, "response": response})
+    tasks.group(db, frac)
     t = tid(db, "commit-message")
-    assert train.examples(db, t, "train") == [] and train.examples(db, t, "holdout") == []
+    assert [a for _, _, a in train.examples(db, t, split)] == ["fix: done", "fix: other"]
 
 
 def test_follow_ups_grouped_by_older_versions_are_not_examples(env):

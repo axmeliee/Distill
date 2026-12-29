@@ -104,7 +104,9 @@ UNFINISHED = {
 
 
 def finished(resp: dict) -> bool:
-    """False for an answer that was cut off, refused or failed: not one to learn from."""
+    """False if the provider hasn't returned a complete answer to learn from."""
+    if resp.get("status") in ("queued", "in_progress", "cancelled"):
+        return False
     states = [resp.get("stop_reason"), resp.get("status")]
     states += [c.get("finish_reason") for c in _blocks(resp.get("choices")) if isinstance(c, dict)]
     return not UNFINISHED & set(states)
